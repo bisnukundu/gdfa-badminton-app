@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import type { Session } from '@supabase/supabase-js';
 import {
   ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, ChevronDown, CircleDollarSign,
   ClipboardList, CreditCard, Feather, LayoutDashboard, LogOut, Menu, Plus, Settings,
@@ -8,6 +9,9 @@ import {
 import ExpensesPage from './ExpensesPage';
 import MembersPage from './MembersPage';
 import DuesPage from './DuesPage';
+import AuthPage from './AuthPage';
+import SettingsPage from './SettingsPage';
+import { ClubProfile, isSupabaseConfigured, supabase } from '../data/supabase';
 
 type Section = 'overview' | 'members' | 'dues' | 'expenses' | 'settings';
 
@@ -31,18 +35,58 @@ export default function App() {
   const [section, setSection] = useState<Section>('overview');
   const [mobileNav, setMobileNav] = useState(false);
   const [toast, setToast] = useState('');
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<ClubProfile | null>(null);
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
+  const [profileError, setProfileError] = useState('');
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) { setSession(data.session); setAuthReady(true); }
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (active) { setSession(nextSession); setProfile(null); setProfileError(''); }
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !session?.user.id) return;
+    let active = true;
+    supabase.from('profiles').select('*').eq('id', session.user.id).single().then(({ data, error }) => {
+      if (!active) return;
+      if (error) setProfileError(error.message); else setProfile(data as ClubProfile);
+    });
+    return () => { active = false; };
+  }, [session]);
 
   const announce = (message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(''), 2600);
   };
 
+  const logout = async () => {
+    if (supabase) await supabase.auth.signOut();
+    else announce('ডেমো প্রোফাইল: লগইন ব্যবস্থা সংযুক্ত হলে অ্যাকাউন্ট যোগ হবে');
+  };
+
+  if (isSupabaseConfigured && !authReady) return <div className="auth-loading">GDFA Court <span>অ্যাকাউন্ট যাচাই হচ্ছে…</span></div>;
+  if (isSupabaseConfigured && !session) return <AuthPage />;
+  if (isSupabaseConfigured && session && !profile && !profileError) return <div className="auth-loading">GDFA Court <span>সদস্যপদ তথ্য লোড হচ্ছে…</span></div>;
+  if (isSupabaseConfigured && profile?.membership_status !== 'active') return <div className="pending-access"><div className="brand-mark"><Feather size={22}/></div><h1>{profileError ? 'সদস্য প্রোফাইল পাওয়া যায়নি' : profile?.membership_status === 'inactive' ? 'সদস্যপদ নিষ্ক্রিয়' : 'অনুমোদনের অপেক্ষায়'}</h1><p>{profileError || 'নিবন্ধন সম্পন্ন হয়েছে। মেইন অ্যাডমিন সদস্যপদ অনুমোদন করলে ড্যাশবোর্ড ব্যবহার করতে পারবেন।'}</p><button className="cancel-button" onClick={logout}>লগ আউট</button></div>;
+
+  const isMainAdmin = !isSupabaseConfigured || profile?.role === 'main_admin';
+  const memberName = profile?.full_name || 'বিসনু কুণ্ডু';
+  const memberInitial = memberName.slice(0, 1);
+  const roleText = isMainAdmin ? 'মেইন অ্যাডমিন' : profile?.role === 'admin' ? 'অ্যাডমিন' : 'সক্রিয় সদস্য';
+
   return (
     <div className="app-shell">
       <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
         <div className="brand-lockup">
-          <div className="brand-mark"><Feather size={22} strokeWidth={2.3} /></div>
-          <div><strong>GDFA <span>COURT</span></strong><small>BADMINTON CLUB</small></div>
+          <div className="brand-wordmark"><img src="https://greaterdfa.com/images/logo-menubar.png" alt="GDFA — Greater Dinajpur Freelancer Association"/><small>BADMINTON CLUB</small></div>
           <button className="icon-button close-nav" aria-label="মেনু বন্ধ" onClick={() => setMobileNav(false)}><X size={19} /></button>
         </div>
 
@@ -69,8 +113,8 @@ export default function App() {
 
         <div className="sidebar-spacer" />
         <div className="sidebar-season"><div className="season-icon"><CalendarDays size={17} /></div><div><b>ডিসেম্বর সেশন</b><small>চলতি মাসের হিসাব</small></div><span className="live-dot" /></div>
-        <button className="profile-button" onClick={() => announce('অ্যাকাউন্ট সেটিংস শীঘ্রই আসছে')}>
-          <div className="profile-avatar">বি</div><div className="profile-copy"><b>বিসনু কুণ্ডু</b><small><ShieldCheck size={12} /> মেইন অ্যাডমিন</small></div><LogOut size={17} className="logout-icon" />
+        <button className="profile-button" onClick={logout}>
+          <div className="profile-avatar">{memberInitial}</div><div className="profile-copy"><b>{memberName}</b><small><ShieldCheck size={12} /> {roleText}</small></div><LogOut size={17} className="logout-icon" />
         </button>
       </aside>
 
@@ -79,9 +123,10 @@ export default function App() {
           <button className="icon-button mobile-menu" aria-label="মেনু খুলুন" onClick={() => setMobileNav(true)}><Menu size={21} /></button>
           <div className="breadcrumbs"><span>GDFA Court</span><b>/</b><strong>{navItems.find(item => item.id === section)?.label ?? 'সেটিংস'}</strong></div>
           <div className="top-actions">
+            <span className={`connection-badge ${isSupabaseConfigured ? 'connected' : 'demo'}`}>{isSupabaseConfigured ? 'LIVE DATA' : 'DEMO DATA'}</span>
             <span className="period-pill"><span className="period-dot" /> ডিসেম্বর ২০২৬</span>
             <button className="icon-button notification-button" aria-label="নোটিফিকেশন" onClick={() => announce('আপনার সব নোটিফিকেশন দেখা হয়েছে')}><Bell size={19} /><i /></button>
-            <div className="top-avatar">বি</div>
+          <button className="top-avatar top-avatar-button" aria-label="লগ আউট" onClick={logout}>{memberInitial}</button>
           </div>
         </header>
 
@@ -138,7 +183,7 @@ export default function App() {
               <div className="practice-card"><div className="practice-top"><span className="practice-icon"><CalendarDays size={17} /></span><span className="practice-label">আজকের খেলা</span><span className="practice-live">● চলমান</span></div><div className="practice-title">সন্ধ্যার ব্যাডমিন্টন</div><div className="practice-meta"><span>আজ, সন্ধ্যা ৭:৩০</span><i /> <span>জুবিলী মাঠ, দিনাজপুর</span></div><div className="practice-bottom"><div className="attendee-stack"><i>র</i><i>স</i><i>ম</i><i>+৮</i></div><span>১১ জন খেলছেন</span><button aria-label="খেলার তথ্য" onClick={() => announce('খেলার সময়সূচি শীঘ্রই আসছে')}><ArrowUpRight size={16} /></button></div><div className="practice-shuttle"><Feather size={34} /></div></div>
             </div>
           </section>
-          </> : section === 'expenses' ? <ExpensesPage isMainAdmin notify={announce} /> : section === 'members' ? <MembersPage isMainAdmin notify={announce} /> : section === 'dues' ? <DuesPage isMainAdmin notify={announce} /> : <section className="panel coming-soon"><span className="coming-icon">✳</span><h2>সেটিংস</h2><p>ক্লাবের মাসিক চাঁদা, পেমেন্ট নম্বর ও অ্যাডমিন ভূমিকা সেটিংস পরের ধাপে যুক্ত হবে।</p></section>}
+          </> : section === 'expenses' ? <ExpensesPage isMainAdmin={!isSupabaseConfigured || profile?.role === 'admin' || profile?.role === 'main_admin'} userId={profile?.id ?? 'demo-user'} memberName={memberName} notify={announce} /> : section === 'members' ? <MembersPage isMainAdmin={isMainAdmin} notify={announce} /> : section === 'dues' ? <DuesPage isMainAdmin={!isSupabaseConfigured || profile?.role === 'admin' || profile?.role === 'main_admin'} notify={announce} /> : <SettingsPage isMainAdmin={isMainAdmin} userId={profile?.id ?? 'demo-user'} notify={announce} />}
 
           <footer className="page-footer"><span>© ২০২৬ GDFA Badminton Club</span><span>একসাথে খেলি <i>✳</i> একসাথে গড়ি</span><span>Greater Dinajpur</span></footer>
         </div>

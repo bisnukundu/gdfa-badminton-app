@@ -1,4 +1,4 @@
-export type Member = { id: string; name: string; phone: string; joined: string; status: 'active' | 'pending' | 'inactive'; months: number; role: 'member' | 'admin' | 'main_admin'; paid: boolean };
+export type Member = { id: string; name: string; phone: string; joined: string; status: 'active' | 'pending' | 'inactive'; months: number; role: 'member' | 'admin' | 'main_admin'; paid?: boolean; paymentMethod?: string; paymentReference?: string };
 
 export const seedMembers: Member[] = [
   { id: 'm1', name: 'বিসনু কুণ্ডু', phone: '০১৭১২-৩৪৫৬৭৮', joined: 'জানুয়ারি ২০২৪', status: 'active', months: 24, role: 'main_admin', paid: true },
