@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { Session } from '@supabase/supabase-js';
 import {
   ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, ChevronDown, CircleDollarSign, Crown, Moon, Sun,
-  ClipboardList, CreditCard, Feather, LayoutDashboard, LogOut, Menu, Plus, Settings,
+  ClipboardList, CreditCard, Feather, LayoutDashboard, LogOut, Menu, Plus, Settings, Trophy,
   ShieldCheck, Users, Wallet, X,
 } from 'lucide-react';
 import ExpensesPage from './ExpensesPage';
@@ -13,16 +13,18 @@ import AuthPage from './AuthPage';
 import SettingsPage from './SettingsPage';
 import PlaySchedule from './PlaySchedule';
 import FinanceDetailsModal from './FinanceDetailsModal';
+import TournamentPage from './TournamentPage';
 import { ClubProfile, isSupabaseConfigured, supabase } from '../data/supabase';
 import type { AuthMode } from './AuthPage';
 
-type Section = 'overview' | 'members' | 'dues' | 'expenses' | 'settings';
+type Section = 'overview' | 'members' | 'dues' | 'expenses' | 'tournaments' | 'settings';
 
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'ওভারভিউ', icon: LayoutDashboard },
   { id: 'members', label: 'সদস্যবৃন্দ', icon: Users },
   { id: 'dues', label: 'মাসিক চাঁদা', icon: CreditCard },
   { id: 'expenses', label: 'আয়-ব্যয়', icon: ClipboardList },
+  { id: 'tournaments', label: 'টুর্নামেন্ট', icon: Trophy },
 ];
 
 const taka = (value: number) => `৳${new Intl.NumberFormat('bn-BD').format(value)}`;
@@ -172,13 +174,14 @@ export default function App() {
             <div>
               <div className="eyebrow"><span className="eyebrow-line" /> GDFA BADMINTON COMMUNITY</div>
               <h1>{section === 'overview' ? <>খেলার মাঠে <em>সবাই একসাথে।</em></> : (navItems.find(item => item.id === section)?.label ?? 'সেটিংস')}</h1>
-              <p>{section === 'overview' ? 'সদস্যপদ, মাসিক চাঁদা ও ক্লাবের খরচ—সব এক জায়গায় রাখুন।' : 'ক্লাবের সদস্য ও হিসাব সুশৃঙ্খলভাবে পরিচালনা করুন।'}</p>
+              <p>{section === 'overview' ? 'সদস্যপদ, মাসিক চাঁদা ও ক্লাবের খরচ—সব এক জায়গায় রাখুন।' : section === 'tournaments' ? 'ইভেন্ট তৈরি করুন, খেলোয়াড় নিবন্ধন ও tournament-এর দিন ঠিক করুন।' : 'ক্লাবের সদস্য ও হিসাব সুশৃঙ্খলভাবে পরিচালনা করুন।'}</p>
             </div>
-            {section !== 'expenses' && <button className="primary-button" onClick={() => setSection('expenses')}><Plus size={18} /> নতুন অনুরোধ</button>}
+            {section !== 'expenses' && section !== 'tournaments' && <button className="primary-button" onClick={() => setSection('expenses')}><Plus size={18} /> নতুন অনুরোধ</button>}
           </section>
 
           {section === 'overview' ? <>
           <section className="hero-banner">
+            <div className="hero-motion-bg" aria-hidden="true"><i className="hero-light hero-light-one"/><i className="hero-light hero-light-two"/><i className="hero-light hero-light-three"/><span className="hero-court-grid"/><span className="hero-shuttle-trail"><Feather size={28}/></span><span className="hero-rally-line"/></div>
             <div className="hero-copy">
               <span className="hero-kicker"><span className="sparkle">✳</span> একসাথে খেলি, একসাথে এগোই</span>
               <h2>কোর্টে প্রতিদিন,<br /><span>কমিউনিটিতে একসাথে।</span></h2>
@@ -201,7 +204,7 @@ export default function App() {
             <article className="stat-card stat-balance stat-clickable" role="button" tabIndex={0} aria-label="মোট আদায় ও অবশিষ্ট তহবিলের হিসাব দেখুন" onClick={() => setFinanceTab('balance')} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setFinanceTab('balance')}}}><div className="stat-top"><span>এখনো অবশিষ্ট</span><span className="stat-icon"><CircleDollarSign size={19} /></span></div><div className="stat-value">{taka(summary.fund_balance)}</div><div className="stat-foot"><span className="balance-mark"><ArrowDownLeft size={14} /></span><span>সব মাসের আদায় − খরচ · ভাঙতি দেখুন</span></div><div className="balance-glow" /></article>
           </section>
 
-          {isMainAdmin && <section className="admin-command-panel"><div className="admin-command-heading"><span className="admin-crown"><Crown size={17}/></span><div><span className="panel-eyebrow">MAIN ADMIN</span><h3>অ্যাডমিন কন্ট্রোল</h3><p>অনুমোদন, হিসাব ও ক্লাব পরিচালনার দ্রুত লিংক</p></div><span className="main-admin-badge"><Crown size={13}/> মেইন অ্যাডমিন</span></div><div className="admin-command-grid"><button onClick={() => setSection('members')}><Users size={17}/><span><b>সদস্য অনুমোদন ও ভূমিকা</b><small>নতুন সদস্য যাচাই এবং অ্যাডমিন পরিচালনা</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_members)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('dues')}><CreditCard size={17}/><span><b>মাসিক চাঁদা যাচাই</b><small>পেমেন্ট রেফারেন্স দেখে অনুমোদন</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_dues)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('expenses')}><ClipboardList size={17}/><span><b>খরচের অনুরোধ যাচাই</b><small>রসিদ দেখে খরচ অনুমোদন বা ফেরত</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_expenses)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('settings')}><Settings size={17}/><span><b>ক্লাব সেটিংস</b><small>চাঁদা, পেমেন্ট নম্বর ও রিমাইন্ডার</small></span><ArrowUpRight size={15}/></button></div></section>}
+          {isMainAdmin && <section className="admin-command-panel"><div className="admin-command-heading"><span className="admin-crown"><Crown size={17}/></span><div><span className="panel-eyebrow">MAIN ADMIN</span><h3>অ্যাডমিন কন্ট্রোল</h3><p>অনুমোদন, হিসাব ও ক্লাব পরিচালনার দ্রুত লিংক</p></div><span className="main-admin-badge"><Crown size={13}/> মেইন অ্যাডমিন</span></div><div className="admin-command-grid"><button onClick={() => setSection('members')}><Users size={17}/><span><b>সদস্য অনুমোদন ও ভূমিকা</b><small>নতুন সদস্য যাচাই এবং অ্যাডমিন পরিচালনা</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_members)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('dues')}><CreditCard size={17}/><span><b>মাসিক চাঁদা যাচাই</b><small>পেমেন্ট রেফারেন্স দেখে অনুমোদন</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_dues)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('expenses')}><ClipboardList size={17}/><span><b>খরচের অনুরোধ যাচাই</b><small>রসিদ দেখে খরচ অনুমোদন বা ফেরত</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_expenses)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('tournaments')}><Trophy size={17}/><span><b>টুর্নামেন্ট পরিচালনা</b><small>ইভেন্ট তৈরি, খেলোয়াড় ও নিবন্ধন</small></span><ArrowUpRight size={15}/></button><button onClick={() => setSection('settings')}><Settings size={17}/><span><b>ক্লাব সেটিংস</b><small>চাঁদা, পেমেন্ট নম্বর ও রিমাইন্ডার</small></span><ArrowUpRight size={15}/></button></div></section>}
 
           <section className="lower-grid">
             <div className="panel transactions-panel">
@@ -223,7 +226,7 @@ export default function App() {
               <PlaySchedule userId={profile?.id ?? 'demo-user'} isDemo={!isSupabaseConfigured} notify={announce}/>
             </div>
           </section>
-          </> : section === 'expenses' ? <ExpensesPage isMainAdmin={!isSupabaseConfigured || profile?.role === 'admin' || profile?.role === 'main_admin'} userId={profile?.id ?? 'demo-user'} memberName={memberName} notify={announce} /> : section === 'members' ? <MembersPage isMainAdmin={isMainAdmin} notify={announce} /> : section === 'dues' ? <DuesPage isMainAdmin={!isSupabaseConfigured || profile?.role === 'admin' || profile?.role === 'main_admin'} notify={announce} /> : <SettingsPage isMainAdmin={isMainAdmin} userId={profile?.id ?? 'demo-user'} notify={announce} />}
+          </> : section === 'expenses' ? <ExpensesPage isMainAdmin={!isSupabaseConfigured || profile?.role === 'admin' || profile?.role === 'main_admin'} userId={profile?.id ?? 'demo-user'} memberName={memberName} notify={announce} /> : section === 'members' ? <MembersPage isMainAdmin={isMainAdmin} notify={announce} /> : section === 'dues' ? <DuesPage isMainAdmin={!isSupabaseConfigured || profile?.role === 'admin' || profile?.role === 'main_admin'} notify={announce} /> : section === 'tournaments' ? <TournamentPage isMainAdmin={isMainAdmin} userId={profile?.id ?? 'demo-user'} memberName={memberName} isDemo={!isSupabaseConfigured} notify={announce} /> : <SettingsPage isMainAdmin={isMainAdmin} userId={profile?.id ?? 'demo-user'} notify={announce} />}
 
           <footer className="page-footer"><span>© ২০২৬ GDFA Badminton Club</span><span>একসাথে খেলি <i>✳</i> একসাথে গড়ি</span><span>Greater Dinajpur</span></footer>
         </div>
