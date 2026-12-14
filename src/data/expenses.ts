@@ -13,6 +13,7 @@ export type ExpenseRequest = {
   decidedAt?: string;
   receipt?: string;
   receiptPath?: string;
+  isTestData?: boolean;
 };
 
 const STORAGE_KEY = 'gdfa-badminton-expense-requests-v1';

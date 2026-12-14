@@ -14,6 +14,7 @@ import SettingsPage from './SettingsPage';
 import PlaySchedule from './PlaySchedule';
 import FinanceDetailsModal from './FinanceDetailsModal';
 import TournamentPage from './TournamentPage';
+import AdminTestDataPanel from './AdminTestDataPanel';
 import { ClubProfile, isSupabaseConfigured, supabase } from '../data/supabase';
 import type { AuthMode } from './AuthPage';
 
@@ -99,6 +100,16 @@ export default function App() {
   const announce = (message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(''), 2600);
+  };
+
+  const refreshDashboardData = async () => {
+    if (!supabase || !session) return;
+    const [summaryResult, activityResult] = await Promise.all([
+      supabase.rpc('get_club_dashboard_summary', { p_month: monthKey }),
+      supabase.rpc('get_club_recent_activity', { p_limit: 5 }),
+    ]);
+    if (summaryResult.data) setSummary(summaryResult.data as DashboardSummary);
+    if (activityResult.data) setActivity(activityResult.data as Activity[]);
   };
 
   const logout = async () => {
@@ -204,7 +215,7 @@ export default function App() {
             <article className="stat-card stat-balance stat-clickable" role="button" tabIndex={0} aria-label="মোট আদায় ও অবশিষ্ট তহবিলের হিসাব দেখুন" onClick={() => setFinanceTab('balance')} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setFinanceTab('balance')}}}><div className="stat-top"><span>এখনো অবশিষ্ট</span><span className="stat-icon"><CircleDollarSign size={19} /></span></div><div className="stat-value">{taka(summary.fund_balance)}</div><div className="stat-foot"><span className="balance-mark"><ArrowDownLeft size={14} /></span><span>সব মাসের আদায় − খরচ · ভাঙতি দেখুন</span></div><div className="balance-glow" /></article>
           </section>
 
-          {isMainAdmin && <section className="admin-command-panel"><div className="admin-command-heading"><span className="admin-crown"><Crown size={17}/></span><div><span className="panel-eyebrow">MAIN ADMIN</span><h3>অ্যাডমিন কন্ট্রোল</h3><p>অনুমোদন, হিসাব ও ক্লাব পরিচালনার দ্রুত লিংক</p></div><span className="main-admin-badge"><Crown size={13}/> মেইন অ্যাডমিন</span></div><div className="admin-command-grid"><button onClick={() => setSection('members')}><Users size={17}/><span><b>সদস্য অনুমোদন ও ভূমিকা</b><small>নতুন সদস্য যাচাই এবং অ্যাডমিন পরিচালনা</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_members)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('dues')}><CreditCard size={17}/><span><b>মাসিক চাঁদা যাচাই</b><small>পেমেন্ট রেফারেন্স দেখে অনুমোদন</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_dues)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('expenses')}><ClipboardList size={17}/><span><b>খরচের অনুরোধ যাচাই</b><small>রসিদ দেখে খরচ অনুমোদন বা ফেরত</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_expenses)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('tournaments')}><Trophy size={17}/><span><b>টুর্নামেন্ট পরিচালনা</b><small>ইভেন্ট তৈরি, খেলোয়াড় ও নিবন্ধন</small></span><ArrowUpRight size={15}/></button><button onClick={() => setSection('settings')}><Settings size={17}/><span><b>ক্লাব সেটিংস</b><small>চাঁদা, পেমেন্ট নম্বর ও রিমাইন্ডার</small></span><ArrowUpRight size={15}/></button></div></section>}
+          {isMainAdmin && <section className="admin-command-panel"><div className="admin-command-heading"><span className="admin-crown"><Crown size={17}/></span><div><span className="panel-eyebrow">MAIN ADMIN</span><h3>অ্যাডমিন কন্ট্রোল</h3><p>অনুমোদন, হিসাব ও ক্লাব পরিচালনার দ্রুত লিংক</p></div><span className="main-admin-badge"><Crown size={13}/> মেইন অ্যাডমিন</span></div><div className="admin-command-grid"><button onClick={() => setSection('members')}><Users size={17}/><span><b>সদস্য অনুমোদন ও ভূমিকা</b><small>নতুন সদস্য যাচাই এবং অ্যাডমিন পরিচালনা</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_members)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('dues')}><CreditCard size={17}/><span><b>মাসিক চাঁদা যাচাই</b><small>পেমেন্ট রেফারেন্স দেখে অনুমোদন</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_dues)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('expenses')}><ClipboardList size={17}/><span><b>খরচের অনুরোধ যাচাই</b><small>রসিদ দেখে খরচ অনুমোদন বা ফেরত</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_expenses)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('tournaments')}><Trophy size={17}/><span><b>টুর্নামেন্ট পরিচালনা</b><small>ইভেন্ট তৈরি, খেলোয়াড় ও নিবন্ধন</small></span><ArrowUpRight size={15}/></button><button onClick={() => setSection('settings')}><Settings size={17}/><span><b>ক্লাব সেটিংস</b><small>চাঁদা, পেমেন্ট নম্বর ও রিমাইন্ডার</small></span><ArrowUpRight size={15}/></button></div><AdminTestDataPanel onDataChanged={refreshDashboardData} notify={announce}/></section>}
 
           <section className="lower-grid">
             <div className="panel transactions-panel">

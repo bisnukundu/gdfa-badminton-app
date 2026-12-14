@@ -1,4 +1,4 @@
-export type Member = { id: string; name: string; phone: string; joined: string; status: 'active' | 'pending' | 'inactive'; months: number; role: 'member' | 'admin' | 'main_admin'; paid?: boolean; paymentMethod?: string; paymentReference?: string };
+export type Member = { id: string; name: string; phone: string; joined: string; status: 'active' | 'pending' | 'inactive'; months: number; role: 'member' | 'admin' | 'main_admin'; paid?: boolean; paymentMethod?: string; paymentReference?: string; isTestData?: boolean };
 
 export const seedMembers: Member[] = [];
 
