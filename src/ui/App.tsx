@@ -12,6 +12,7 @@ import DuesPage from './DuesPage';
 import AuthPage from './AuthPage';
 import SettingsPage from './SettingsPage';
 import PlaySchedule from './PlaySchedule';
+import FinanceDetailsModal from './FinanceDetailsModal';
 import { ClubProfile, isSupabaseConfigured, supabase } from '../data/supabase';
 import type { AuthMode } from './AuthPage';
 
@@ -25,9 +26,10 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard }[] =
 ];
 
 const taka = (value: number) => `৳${new Intl.NumberFormat('bn-BD').format(value)}`;
-type DashboardSummary = { active_members: number; paid_count: number; paid_total: number; due_count: number; pending_expenses: number; pending_dues: number; pending_members: number; monthly_fee: number; fund_balance: number };
+type FinanceTab = 'collection' | 'expenses' | 'balance';
+type DashboardSummary = { active_members: number; paid_count: number; paid_total: number; due_count: number; pending_expenses: number; pending_dues: number; pending_members: number; monthly_fee: number; total_collected: number; approved_spend: number; fund_balance: number };
 type Activity = { id: string; kind: 'income' | 'expense'; description: string; person: string; amount: number; status: string; happened_at: string };
-const emptySummary: DashboardSummary = { active_members: 0, paid_count: 0, paid_total: 0, due_count: 0, pending_expenses: 0, pending_dues: 0, pending_members: 0, monthly_fee: 0, fund_balance: 0 };
+const emptySummary: DashboardSummary = { active_members: 0, paid_count: 0, paid_total: 0, due_count: 0, pending_expenses: 0, pending_dues: 0, pending_members: 0, monthly_fee: 0, total_collected: 0, approved_spend: 0, fund_balance: 0 };
 
 export default function App() {
   const [section, setSection] = useState<Section>('overview');
@@ -40,6 +42,7 @@ export default function App() {
   const [demoPreview, setDemoPreview] = useState(() => !isSupabaseConfigured && window.sessionStorage.getItem('gdfa-demo-preview') === 'true');
   const [summary, setSummary] = useState<DashboardSummary>(emptySummary);
   const [activity, setActivity] = useState<Activity[]>([]);
+  const [financeTab, setFinanceTab] = useState<FinanceTab | null>(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => window.localStorage.getItem('gdfa-dark-mode') === 'true');
   const monthStart = new Date(); monthStart.setDate(1);
@@ -193,9 +196,9 @@ export default function App() {
 
           <section className="stats-grid" aria-label="ক্লাবের সংক্ষিপ্ত হিসাব">
             <article className="stat-card stat-members"><div className="stat-top"><span>সক্রিয় সদস্য</span><span className="stat-icon"><Users size={18} /></span></div><div className="stat-value">{new Intl.NumberFormat('bn-BD').format(summary.active_members)} <small>জন</small></div><div className="stat-foot"><span className="positive">সদস্য</span><span>বর্তমানে সক্রিয়</span></div><div className="stat-spark spark-members"><i /><i /><i /><i /><i /><i /><i /></div></article>
-            <article className="stat-card stat-collected"><div className="stat-top"><span>এই মাসে জমা</span><span className="stat-icon"><Wallet size={18} /></span></div><div className="stat-value">{taka(summary.paid_total)}</div><div className="stat-foot"><span className="soft-chip">{summary.paid_count} / {summary.active_members}</span><span>সদস্য চাঁদা দিয়েছেন</span></div><div className="progress-track"><i style={{ width: `${summary.active_members ? Math.min(100, summary.paid_count / summary.active_members * 100) : 0}%` }} /></div></article>
-            <article className="stat-card stat-pending"><div className="stat-top"><span>যাচাইয়ের অপেক্ষায়</span><span className="stat-icon"><ClipboardList size={18} /></span></div><div className="stat-value">{new Intl.NumberFormat('bn-BD').format(summary.pending_expenses + summary.pending_dues + summary.pending_members)} <small>টি</small></div><div className="stat-foot"><span className="pending-chip">দেখে নিন</span><span>অনুরোধ জমা আছে</span></div><div className="pending-dashes"><i /><i /><i /><i /><i /><i /></div></article>
-            <article className="stat-card stat-balance"><div className="stat-top"><span>ক্লাবের বর্তমান তহবিল</span><span className="stat-icon"><CircleDollarSign size={19} /></span></div><div className="stat-value">{taka(summary.fund_balance)}</div><div className="stat-foot"><span className="balance-mark"><ArrowDownLeft size={14} /></span><span>আয় - অনুমোদিত ব্যয়</span></div><div className="balance-glow" /></article>
+            <article className="stat-card stat-collected stat-clickable" role="button" tabIndex={0} aria-label="চাঁদা কারা দিয়েছেন ও কারা বাকি দেখুন" onClick={() => setFinanceTab('collection')} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setFinanceTab('collection')}}}><div className="stat-top"><span>এই মাসে চাঁদা উঠেছে</span><span className="stat-icon"><Wallet size={18} /></span></div><div className="stat-value">{taka(summary.paid_total)}</div><div className="stat-foot"><span className="soft-chip">{new Intl.NumberFormat('bn-BD').format(summary.paid_count)} / {new Intl.NumberFormat('bn-BD').format(summary.active_members)}</span><span>দিয়েছেন · তালিকা খুলুন ↗</span></div><div className="progress-track"><i style={{ width: `${summary.active_members ? Math.min(100, summary.paid_count / summary.active_members * 100) : 0}%` }} /></div></article>
+            <article className="stat-card stat-pending stat-clickable" role="button" tabIndex={0} aria-label="অনুমোদিত সব খরচের বিবরণ দেখুন" onClick={() => setFinanceTab('expenses')} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setFinanceTab('expenses')}}}><div className="stat-top"><span>অনুমোদিত মোট খরচ</span><span className="stat-icon"><ClipboardList size={18} /></span></div><div className="stat-value">{taka(summary.approved_spend)}</div><div className="stat-foot"><span className="pending-chip">আইটেম দেখুন</span><span>সব অনুমোদিত কেনাকাটা</span></div><div className="pending-dashes"><i /><i /><i /><i /><i /><i /></div></article>
+            <article className="stat-card stat-balance stat-clickable" role="button" tabIndex={0} aria-label="মোট আদায় ও অবশিষ্ট তহবিলের হিসাব দেখুন" onClick={() => setFinanceTab('balance')} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setFinanceTab('balance')}}}><div className="stat-top"><span>এখনো অবশিষ্ট</span><span className="stat-icon"><CircleDollarSign size={19} /></span></div><div className="stat-value">{taka(summary.fund_balance)}</div><div className="stat-foot"><span className="balance-mark"><ArrowDownLeft size={14} /></span><span>সব মাসের আদায় − খরচ · ভাঙতি দেখুন</span></div><div className="balance-glow" /></article>
           </section>
 
           {isMainAdmin && <section className="admin-command-panel"><div className="admin-command-heading"><span className="admin-crown"><Crown size={17}/></span><div><span className="panel-eyebrow">MAIN ADMIN</span><h3>অ্যাডমিন কন্ট্রোল</h3><p>অনুমোদন, হিসাব ও ক্লাব পরিচালনার দ্রুত লিংক</p></div><span className="main-admin-badge"><Crown size={13}/> মেইন অ্যাডমিন</span></div><div className="admin-command-grid"><button onClick={() => setSection('members')}><Users size={17}/><span><b>সদস্য অনুমোদন ও ভূমিকা</b><small>নতুন সদস্য যাচাই এবং অ্যাডমিন পরিচালনা</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_members)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('dues')}><CreditCard size={17}/><span><b>মাসিক চাঁদা যাচাই</b><small>পেমেন্ট রেফারেন্স দেখে অনুমোদন</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_dues)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('expenses')}><ClipboardList size={17}/><span><b>খরচের অনুরোধ যাচাই</b><small>রসিদ দেখে খরচ অনুমোদন বা ফেরত</small></span><i>{new Intl.NumberFormat('bn-BD').format(summary.pending_expenses)} বাকি</i><ArrowUpRight size={15}/></button><button onClick={() => setSection('settings')}><Settings size={17}/><span><b>ক্লাব সেটিংস</b><small>চাঁদা, পেমেন্ট নম্বর ও রিমাইন্ডার</small></span><ArrowUpRight size={15}/></button></div></section>}
@@ -229,6 +232,7 @@ export default function App() {
       <AnimatePresence>{mobileNav && <motion.button className="nav-backdrop" aria-label="মেনু বন্ধ" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileNav(false)} />}</AnimatePresence>
       <AnimatePresence>{toast && <motion.div className="toast-message" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}><ShieldCheck size={17} />{toast}</motion.div>}</AnimatePresence>
       <AnimatePresence>{profileMenuOpen && <><motion.button className="profile-menu-scrim" aria-label="প্রোফাইল মেনু বন্ধ করুন" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setProfileMenuOpen(false)}/><motion.div className="profile-menu" role="menu" initial={{opacity:0,y:-5,scale:.98}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:-4}}><div className="profile-menu-person"><span className="profile-avatar">{memberInitial}</span><span><b>{memberName}</b><small>{roleText}</small></span></div>{isMainAdmin && <div className="profile-menu-badge"><Crown size={13}/> মেইন অ্যাডমিন</div>}<button className="profile-logout" role="menuitem" onClick={()=>void logout()}><LogOut size={16}/> লগ আউট</button></motion.div></>}</AnimatePresence>
+      <AnimatePresence>{financeTab && <FinanceDetailsModal tab={financeTab} onClose={()=>setFinanceTab(null)}/>}</AnimatePresence>
     </div>
   );
 }
