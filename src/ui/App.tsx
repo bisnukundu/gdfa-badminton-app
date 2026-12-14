@@ -12,6 +12,7 @@ import DuesPage from './DuesPage';
 import AuthPage from './AuthPage';
 import SettingsPage from './SettingsPage';
 import { ClubProfile, isSupabaseConfigured, supabase } from '../data/supabase';
+import type { AuthMode } from './AuthPage';
 
 type Section = 'overview' | 'members' | 'dues' | 'expenses' | 'settings';
 
@@ -39,6 +40,7 @@ export default function App() {
   const [profile, setProfile] = useState<ClubProfile | null>(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [profileError, setProfileError] = useState('');
+  const [demoPreview, setDemoPreview] = useState(() => !isSupabaseConfigured && window.sessionStorage.getItem('gdfa-demo-preview') === 'true');
 
   useEffect(() => {
     if (!supabase) return;
@@ -69,18 +71,22 @@ export default function App() {
 
   const logout = async () => {
     if (supabase) await supabase.auth.signOut();
-    else announce('ডেমো প্রোফাইল: লগইন ব্যবস্থা সংযুক্ত হলে অ্যাকাউন্ট যোগ হবে');
+    else { window.sessionStorage.removeItem('gdfa-demo-preview'); setDemoPreview(false); window.history.replaceState({}, '', '/login'); }
   };
 
+  const openDemoPreview = () => { window.sessionStorage.setItem('gdfa-demo-preview', 'true'); setDemoPreview(true); };
+  const resetRoute = window.location.pathname === '/reset-password';
+  if (isSupabaseConfigured && resetRoute) return <AuthPage initialMode={'reset' satisfies AuthMode} onDemoPreview={openDemoPreview} />;
   if (isSupabaseConfigured && !authReady) return <div className="auth-loading">GDFA Court <span>অ্যাকাউন্ট যাচাই হচ্ছে…</span></div>;
-  if (isSupabaseConfigured && !session) return <AuthPage />;
+  if (isSupabaseConfigured && !session) return <AuthPage onDemoPreview={openDemoPreview} />;
+  if (!isSupabaseConfigured && !demoPreview) return <AuthPage onDemoPreview={openDemoPreview} />;
   if (isSupabaseConfigured && session && !profile && !profileError) return <div className="auth-loading">GDFA Court <span>সদস্যপদ তথ্য লোড হচ্ছে…</span></div>;
   if (isSupabaseConfigured && profile?.membership_status !== 'active') return <div className="pending-access"><div className="brand-mark"><Feather size={22}/></div><h1>{profileError ? 'সদস্য প্রোফাইল পাওয়া যায়নি' : profile?.membership_status === 'inactive' ? 'সদস্যপদ নিষ্ক্রিয়' : 'অনুমোদনের অপেক্ষায়'}</h1><p>{profileError || 'নিবন্ধন সম্পন্ন হয়েছে। মেইন অ্যাডমিন সদস্যপদ অনুমোদন করলে ড্যাশবোর্ড ব্যবহার করতে পারবেন।'}</p><button className="cancel-button" onClick={logout}>লগ আউট</button></div>;
 
   const isMainAdmin = !isSupabaseConfigured || profile?.role === 'main_admin';
   const memberName = profile?.full_name || 'বিসনু কুণ্ডু';
   const memberInitial = memberName.slice(0, 1);
-  const roleText = isMainAdmin ? 'মেইন অ্যাডমিন' : profile?.role === 'admin' ? 'অ্যাডমিন' : 'সক্রিয় সদস্য';
+  const roleText = !isSupabaseConfigured ? 'ডেমো মেইন অ্যাডমিন' : isMainAdmin ? 'মেইন অ্যাডমিন' : profile?.role === 'admin' ? 'অ্যাডমিন' : 'সক্রিয় সদস্য';
 
   return (
     <div className="app-shell">
