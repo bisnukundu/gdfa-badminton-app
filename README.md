@@ -9,12 +9,12 @@ npm ci
 npm run dev
 ```
 
-Without Supabase credentials, the app runs in **DEMO DATA** mode. The sample names and money amounts are illustrative and are saved only in this browser's local storage. They are not shared with other members and are not real club accounts.
+Without Supabase credentials, the app opens on the login/register screen. Use the clearly marked demo preview link to enter **DEMO DATA** mode. Sample names and amounts are illustrative, local to this browser, and are not real club accounts.
 
 ## Connect a Supabase project
 
 1. Create a Supabase project and open its SQL Editor.
-2. Run [`supabase/migrations/202612140001_initial_schema.sql`](supabase/migrations/202612140001_initial_schema.sql).
+2. Run [`supabase/migrations/202612140001_initial_schema.sql`](supabase/migrations/202612140001_initial_schema.sql), then [`supabase/migrations/202612150001_dashboard_summary.sql`](supabase/migrations/202612150001_dashboard_summary.sql).
 3. Copy `.env.example` to `.env.local`; fill in the project URL and the publishable/anon key. Never put the `service_role` key in this browser app.
 4. In Supabase Auth settings, configure the site's allowed redirect URLs and decide whether new accounts must confirm their email.
 5. Start the app again. The header should show **LIVE DATA** and unauthenticated users will see the sign-in/register page.
@@ -41,7 +41,7 @@ Deploy the generated `dist/` directory to a static web host (for example, Vercel
 
 ## Current app behavior
 
-- Dashboard, member directory, monthly dues, expense submissions/approvals, and club settings.
+- Dashboard with live membership, dues, pending-review and fund aggregates; member directory, monthly dues, expense submissions/approvals, and club settings. Login, registration, password reset, pending membership approval, and role-based access are included.
 - Supabase mode stores live records in Postgres and uploaded receipts in a private Storage bucket.
 - Demo mode uses the browser's local storage and a sample main-admin view.
 - Membership payments are submitted manually with a mobile-money transaction reference; the app does not charge a payment account automatically.

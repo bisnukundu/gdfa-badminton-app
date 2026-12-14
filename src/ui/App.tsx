@@ -31,6 +31,8 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard }[] =
 ];
 
 const taka = (value: number) => `৳${new Intl.NumberFormat('bn-BD').format(value)}`;
+type DashboardSummary = { active_members: number; paid_count: number; paid_total: number; due_count: number; pending_expenses: number; pending_dues: number; pending_members: number; monthly_fee: number; fund_balance: number };
+const demoSummary: DashboardSummary = { active_members: 24, paid_count: 17, paid_total: 8500, due_count: 7, pending_expenses: 2, pending_dues: 0, pending_members: 2, monthly_fee: 500, fund_balance: 12450 };
 
 export default function App() {
   const [section, setSection] = useState<Section>('overview');
@@ -41,6 +43,10 @@ export default function App() {
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [profileError, setProfileError] = useState('');
   const [demoPreview, setDemoPreview] = useState(() => !isSupabaseConfigured && window.sessionStorage.getItem('gdfa-demo-preview') === 'true');
+  const [summary, setSummary] = useState<DashboardSummary>(demoSummary);
+  const monthStart = new Date(); monthStart.setDate(1);
+  const monthKey = `${monthStart.getFullYear()}-${String(monthStart.getMonth() + 1).padStart(2, '0')}-01`;
+  const monthLabel = new Intl.DateTimeFormat('bn-BD', { month: 'long', year: 'numeric' }).format(new Date());
 
   useEffect(() => {
     if (!supabase) return;
@@ -63,6 +69,16 @@ export default function App() {
     });
     return () => { active = false; };
   }, [session]);
+
+  useEffect(() => {
+    if (!supabase || !session || profile?.membership_status !== 'active') return;
+    let active = true;
+    supabase.rpc('get_club_dashboard_summary', { p_month: monthKey }).then(({ data, error }) => {
+      if (active && !error && data) setSummary(data as DashboardSummary);
+      else if (active && error) announce('ড্যাশবোর্ডের হিসাব লোড হয়নি; SQL migration চালানো হয়েছে কি না দেখুন');
+    });
+    return () => { active = false; };
+  }, [session, profile, monthKey]);
 
   const announce = (message: string) => {
     setToast(message);
@@ -130,7 +146,7 @@ export default function App() {
           <div className="breadcrumbs"><span>GDFA Court</span><b>/</b><strong>{navItems.find(item => item.id === section)?.label ?? 'সেটিংস'}</strong></div>
           <div className="top-actions">
             <span className={`connection-badge ${isSupabaseConfigured ? 'connected' : 'demo'}`}>{isSupabaseConfigured ? 'LIVE DATA' : 'DEMO DATA'}</span>
-            <span className="period-pill"><span className="period-dot" /> ডিসেম্বর ২০২৬</span>
+            <span className="period-pill"><span className="period-dot" /> {monthLabel}</span>
             <button className="icon-button notification-button" aria-label="নোটিফিকেশন" onClick={() => announce('আপনার সব নোটিফিকেশন দেখা হয়েছে')}><Bell size={19} /><i /></button>
           <button className="top-avatar top-avatar-button" aria-label="লগ আউট" onClick={logout}>{memberInitial}</button>
           </div>
@@ -164,10 +180,10 @@ export default function App() {
           </section>
 
           <section className="stats-grid" aria-label="ক্লাবের সংক্ষিপ্ত হিসাব">
-            <article className="stat-card stat-members"><div className="stat-top"><span>সক্রিয় সদস্য</span><span className="stat-icon"><Users size={18} /></span></div><div className="stat-value">২৪ <small>জন</small></div><div className="stat-foot"><span className="positive">↑ ৩ জন</span><span>গত মাসের তুলনায়</span></div><div className="stat-spark spark-members"><i /><i /><i /><i /><i /><i /><i /></div></article>
-            <article className="stat-card stat-collected"><div className="stat-top"><span>এই মাসে জমা</span><span className="stat-icon"><Wallet size={18} /></span></div><div className="stat-value">৳<span>৮,৫০০</span></div><div className="stat-foot"><span className="soft-chip">১৭ / ২৪</span><span>সদস্য চাঁদা দিয়েছেন</span></div><div className="progress-track"><i style={{ width: '71%' }} /></div></article>
-            <article className="stat-card stat-pending"><div className="stat-top"><span>যাচাইয়ের অপেক্ষায়</span><span className="stat-icon"><ClipboardList size={18} /></span></div><div className="stat-value">০৩ <small>টি</small></div><div className="stat-foot"><span className="pending-chip">দেখে নিন</span><span>অনুরোধ জমা আছে</span></div><div className="pending-dashes"><i /><i /><i /><i /><i /><i /></div></article>
-            <article className="stat-card stat-balance"><div className="stat-top"><span>ক্লাবের বর্তমান তহবিল</span><span className="stat-icon"><CircleDollarSign size={19} /></span></div><div className="stat-value">৳<span>১২,৪৫০</span></div><div className="stat-foot"><span className="balance-mark"><ArrowDownLeft size={14} /></span><span>আয় - অনুমোদিত ব্যয়</span></div><div className="balance-glow" /></article>
+            <article className="stat-card stat-members"><div className="stat-top"><span>সক্রিয় সদস্য</span><span className="stat-icon"><Users size={18} /></span></div><div className="stat-value">{new Intl.NumberFormat('bn-BD').format(summary.active_members)} <small>জন</small></div><div className="stat-foot"><span className="positive">সদস্য</span><span>বর্তমানে সক্রিয়</span></div><div className="stat-spark spark-members"><i /><i /><i /><i /><i /><i /><i /></div></article>
+            <article className="stat-card stat-collected"><div className="stat-top"><span>এই মাসে জমা</span><span className="stat-icon"><Wallet size={18} /></span></div><div className="stat-value">{taka(summary.paid_total)}</div><div className="stat-foot"><span className="soft-chip">{summary.paid_count} / {summary.active_members}</span><span>সদস্য চাঁদা দিয়েছেন</span></div><div className="progress-track"><i style={{ width: `${summary.active_members ? Math.min(100, summary.paid_count / summary.active_members * 100) : 0}%` }} /></div></article>
+            <article className="stat-card stat-pending"><div className="stat-top"><span>যাচাইয়ের অপেক্ষায়</span><span className="stat-icon"><ClipboardList size={18} /></span></div><div className="stat-value">{new Intl.NumberFormat('bn-BD').format(summary.pending_expenses + summary.pending_dues + summary.pending_members)} <small>টি</small></div><div className="stat-foot"><span className="pending-chip">দেখে নিন</span><span>অনুরোধ জমা আছে</span></div><div className="pending-dashes"><i /><i /><i /><i /><i /><i /></div></article>
+            <article className="stat-card stat-balance"><div className="stat-top"><span>ক্লাবের বর্তমান তহবিল</span><span className="stat-icon"><CircleDollarSign size={19} /></span></div><div className="stat-value">{taka(summary.fund_balance)}</div><div className="stat-foot"><span className="balance-mark"><ArrowDownLeft size={14} /></span><span>আয় - অনুমোদিত ব্যয়</span></div><div className="balance-glow" /></article>
           </section>
 
           <section className="lower-grid">
@@ -184,7 +200,7 @@ export default function App() {
             </div>
 
             <div className="side-panels">
-              <div className="panel dues-panel"><div className="panel-heading"><div><div className="panel-eyebrow">মাসিক সদস্যপদ</div><h3>ডিসেম্বরের চাঁদা</h3></div><span className="dues-icon"><CreditCard size={17} /></span></div><div className="dues-amount">৳৫০০ <small>/ সদস্য</small></div><div className="dues-progress-copy"><span>চাঁদা জমা</span><b>১৭ <small>/ ২৪ জন</small></b></div><div className="dues-progress"><i /></div><div className="dues-legend"><span><i className="legend-paid" /> ১৭ জন দিয়েছেন</span><span><i className="legend-due" /> ৭ জন বাকি</span></div><button className="dues-action" onClick={() => setSection('dues')}>সদস্যদের তালিকা দেখুন <ArrowUpRight size={15} /></button></div>
+              <div className="panel dues-panel"><div className="panel-heading"><div><div className="panel-eyebrow">মাসিক সদস্যপদ</div><h3>{monthLabel}র চাঁদা</h3></div><span className="dues-icon"><CreditCard size={17} /></span></div><div className="dues-amount">{taka(summary.monthly_fee)} <small>/ সদস্য</small></div><div className="dues-progress-copy"><span>চাঁদা জমা</span><b>{summary.paid_count} <small>/ {summary.active_members} জন</small></b></div><div className="dues-progress"><i style={{ width: `${summary.active_members ? Math.min(100, summary.paid_count / summary.active_members * 100) : 0}%` }} /></div><div className="dues-legend"><span><i className="legend-paid" /> {summary.paid_count} জন দিয়েছেন</span><span><i className="legend-due" /> {summary.due_count} জন বাকি</span></div><button className="dues-action" onClick={() => setSection('dues')}>সদস্যদের তালিকা দেখুন <ArrowUpRight size={15} /></button></div>
 
               <div className="practice-card"><div className="practice-top"><span className="practice-icon"><CalendarDays size={17} /></span><span className="practice-label">আজকের খেলা</span><span className="practice-live">● চলমান</span></div><div className="practice-title">সন্ধ্যার ব্যাডমিন্টন</div><div className="practice-meta"><span>আজ, সন্ধ্যা ৭:৩০</span><i /> <span>জুবিলী মাঠ, দিনাজপুর</span></div><div className="practice-bottom"><div className="attendee-stack"><i>র</i><i>স</i><i>ম</i><i>+৮</i></div><span>১১ জন খেলছেন</span><button aria-label="খেলার তথ্য" onClick={() => announce('খেলার সময়সূচি শীঘ্রই আসছে')}><ArrowUpRight size={16} /></button></div><div className="practice-shuttle"><Feather size={34} /></div></div>
             </div>
