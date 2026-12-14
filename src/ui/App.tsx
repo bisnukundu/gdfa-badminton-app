@@ -6,6 +6,8 @@ import {
   ShieldCheck, Users, Wallet, X,
 } from 'lucide-react';
 import ExpensesPage from './ExpensesPage';
+import MembersPage from './MembersPage';
+import DuesPage from './DuesPage';
 
 type Section = 'overview' | 'members' | 'dues' | 'expenses' | 'settings';
 
@@ -136,7 +138,7 @@ export default function App() {
               <div className="practice-card"><div className="practice-top"><span className="practice-icon"><CalendarDays size={17} /></span><span className="practice-label">আজকের খেলা</span><span className="practice-live">● চলমান</span></div><div className="practice-title">সন্ধ্যার ব্যাডমিন্টন</div><div className="practice-meta"><span>আজ, সন্ধ্যা ৭:৩০</span><i /> <span>জুবিলী মাঠ, দিনাজপুর</span></div><div className="practice-bottom"><div className="attendee-stack"><i>র</i><i>স</i><i>ম</i><i>+৮</i></div><span>১১ জন খেলছেন</span><button aria-label="খেলার তথ্য" onClick={() => announce('খেলার সময়সূচি শীঘ্রই আসছে')}><ArrowUpRight size={16} /></button></div><div className="practice-shuttle"><Feather size={34} /></div></div>
             </div>
           </section>
-          </> : section === 'expenses' ? <ExpensesPage isMainAdmin notify={announce} /> : <section className="panel coming-soon"><span className="coming-icon">✳</span><h2>{navItems.find(item => item.id === section)?.label ?? 'সেটিংস'}</h2><p>এই অংশটি পরের ধাপে সদস্য, চাঁদা ও অ্যাডমিন নিয়ন্ত্রণসহ যুক্ত হবে।</p></section>}
+          </> : section === 'expenses' ? <ExpensesPage isMainAdmin notify={announce} /> : section === 'members' ? <MembersPage isMainAdmin notify={announce} /> : section === 'dues' ? <DuesPage isMainAdmin notify={announce} /> : <section className="panel coming-soon"><span className="coming-icon">✳</span><h2>সেটিংস</h2><p>ক্লাবের মাসিক চাঁদা, পেমেন্ট নম্বর ও অ্যাডমিন ভূমিকা সেটিংস পরের ধাপে যুক্ত হবে।</p></section>}
 
           <footer className="page-footer"><span>© ২০২৬ GDFA Badminton Club</span><span>একসাথে খেলি <i>✳</i> একসাথে গড়ি</span><span>Greater Dinajpur</span></footer>
         </div>
