@@ -5,14 +5,15 @@ import {
   ClipboardList, CreditCard, Feather, LayoutDashboard, LogOut, Menu, Plus, Settings,
   ShieldCheck, Users, Wallet, X,
 } from 'lucide-react';
+import ExpensesPage from './ExpensesPage';
 
 type Section = 'overview' | 'members' | 'dues' | 'expenses' | 'settings';
 
 const transactions = [
-  { name: 'ফেদার শাটলকক · ১২টি', person: 'রাকিব হাসান', date: 'আজ, ১০:৪২ AM', amount: ১৮০০, status: 'অনুমোদিত', kind: 'expense' },
-  { name: 'মাসিক চাঁদা · ডিসেম্বর', person: 'তানভীর আহমেদ', date: 'আজ, ৯:১৮ AM', amount: ৫০০, status: 'জমা হয়েছে', kind: 'income' },
-  { name: 'ব্যাটের স্ট্রিং মেরামত', person: 'সাদমান কবির', date: 'গতকাল, ৮:৩০ PM', amount: ৩৫০, status: 'যাচাই বাকি', kind: 'expense' },
-  { name: 'মাসিক চাঁদা · ডিসেম্বর', person: 'ইমরান হোসেন', date: 'গতকাল, ৬:০৫ PM', amount: ৫০০, status: 'জমা হয়েছে', kind: 'income' },
+  { name: 'ফেদার শাটলকক · ১২টি', person: 'রাকিব হাসান', date: 'আজ, ১০:৪২ AM', amount: 1800, status: 'অনুমোদিত', kind: 'expense' },
+  { name: 'মাসিক চাঁদা · ডিসেম্বর', person: 'তানভীর আহমেদ', date: 'আজ, ৯:১৮ AM', amount: 500, status: 'জমা হয়েছে', kind: 'income' },
+  { name: 'ব্যাটের স্ট্রিং মেরামত', person: 'সাদমান কবির', date: 'গতকাল, ৮:৩০ PM', amount: 350, status: 'যাচাই বাকি', kind: 'expense' },
+  { name: 'মাসিক চাঁদা · ডিসেম্বর', person: 'ইমরান হোসেন', date: 'গতকাল, ৬:০৫ PM', amount: 500, status: 'জমা হয়েছে', kind: 'income' },
 ];
 
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard }[] = [
@@ -27,7 +28,6 @@ const taka = (value: number) => `৳${new Intl.NumberFormat('bn-BD').format(valu
 export default function App() {
   const [section, setSection] = useState<Section>('overview');
   const [mobileNav, setMobileNav] = useState(false);
-  const [showRequest, setShowRequest] = useState(false);
   const [toast, setToast] = useState('');
 
   const announce = (message: string) => {
@@ -90,9 +90,10 @@ export default function App() {
               <h1>{section === 'overview' ? <>খেলার মাঠে <em>সবাই একসাথে।</em></> : (navItems.find(item => item.id === section)?.label ?? 'সেটিংস')}</h1>
               <p>{section === 'overview' ? 'সদস্যপদ, মাসিক চাঁদা ও ক্লাবের খরচ—সব এক জায়গায় রাখুন।' : 'ক্লাবের সদস্য ও হিসাব সুশৃঙ্খলভাবে পরিচালনা করুন।'}</p>
             </div>
-            <button className="primary-button" onClick={() => setShowRequest(true)}><Plus size={18} /> নতুন অনুরোধ</button>
+            {section !== 'expenses' && <button className="primary-button" onClick={() => setSection('expenses')}><Plus size={18} /> নতুন অনুরোধ</button>}
           </section>
 
+          {section === 'overview' ? <>
           <section className="hero-banner">
             <div className="hero-copy">
               <span className="hero-kicker"><span className="sparkle">✳</span> একসাথে খেলি, একসাথে এগোই</span>
@@ -135,13 +136,13 @@ export default function App() {
               <div className="practice-card"><div className="practice-top"><span className="practice-icon"><CalendarDays size={17} /></span><span className="practice-label">আজকের খেলা</span><span className="practice-live">● চলমান</span></div><div className="practice-title">সন্ধ্যার ব্যাডমিন্টন</div><div className="practice-meta"><span>আজ, সন্ধ্যা ৭:৩০</span><i /> <span>জুবিলী মাঠ, দিনাজপুর</span></div><div className="practice-bottom"><div className="attendee-stack"><i>র</i><i>স</i><i>ম</i><i>+৮</i></div><span>১১ জন খেলছেন</span><button aria-label="খেলার তথ্য" onClick={() => announce('খেলার সময়সূচি শীঘ্রই আসছে')}><ArrowUpRight size={16} /></button></div><div className="practice-shuttle"><Feather size={34} /></div></div>
             </div>
           </section>
+          </> : section === 'expenses' ? <ExpensesPage isMainAdmin notify={announce} /> : <section className="panel coming-soon"><span className="coming-icon">✳</span><h2>{navItems.find(item => item.id === section)?.label ?? 'সেটিংস'}</h2><p>এই অংশটি পরের ধাপে সদস্য, চাঁদা ও অ্যাডমিন নিয়ন্ত্রণসহ যুক্ত হবে।</p></section>}
 
           <footer className="page-footer"><span>© ২০২৬ GDFA Badminton Club</span><span>একসাথে খেলি <i>✳</i> একসাথে গড়ি</span><span>Greater Dinajpur</span></footer>
         </div>
       </main>
 
       <AnimatePresence>{mobileNav && <motion.button className="nav-backdrop" aria-label="মেনু বন্ধ" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileNav(false)} />}</AnimatePresence>
-      <AnimatePresence>{showRequest && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={event => { if (event.target === event.currentTarget) setShowRequest(false); }}><motion.section className="request-modal" initial={{ opacity: 0, y: 14, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }}><div className="modal-head"><div><span className="panel-eyebrow">ক্লাবের খরচ বা কেনাকাটা</span><h3>নতুন অনুরোধ জমা দিন</h3></div><button className="icon-button" aria-label="বন্ধ করুন" onClick={() => setShowRequest(false)}><X size={19} /></button></div><p className="modal-intro">অনুমোদিত অ্যাডমিন যাচাই করার পর এটি চূড়ান্ত হিসাবে যোগ হবে।</p><div className="modal-fields"><label>কী কিনেছেন বা কী কাজ হয়েছে<input placeholder="যেমন: ফেদার শাটলকক কেনা" /></label><div className="field-row"><label>খরচের পরিমাণ<input type="number" placeholder="৳ ০" /></label><label>তারিখ<input type="date" defaultValue="2026-12-14" /></label></div><label>বিস্তারিত (ঐচ্ছিক)<textarea placeholder="কয়টি, কোথা থেকে, কেন প্রয়োজন হয়েছে…" rows={3} /></label><label className="upload-field"><span className="upload-icon"><Plus size={16} /></span><span><b>রসিদ বা ছবি যোগ করুন</b><small>JPG, PNG, PDF · সর্বোচ্চ ৫ MB</small></span><input type="file" accept="image/*,.pdf" /></label></div><div className="modal-actions"><button className="cancel-button" onClick={() => setShowRequest(false)}>বাতিল</button><button className="primary-button" onClick={() => { setShowRequest(false); announce('অনুরোধ জমার ফর্ম পরের ধাপে সক্রিয় হবে'); }}>অনুমোদনের জন্য পাঠান <ArrowUpRight size={15} /></button></div></motion.section></motion.div>}</AnimatePresence>
       <AnimatePresence>{toast && <motion.div className="toast-message" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}><ShieldCheck size={17} />{toast}</motion.div>}</AnimatePresence>
     </div>
   );
